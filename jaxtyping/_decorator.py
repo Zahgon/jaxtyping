@@ -364,26 +364,7 @@ def jaxtyped(fn=_sentinel, *, typechecker=_sentinel):
 
             @ft.wraps(fn)
             def wrapped_fn(*args, **kwargs):  # pyright: ignore
-                __tracebackhide__ = True
-                bound = signature.bind(*args, **kwargs)
-                bound.apply_defaults()
-                memos = push_shape_memo(bound.arguments)
-                try:
-                    return fn(*args, **kwargs)
-                except Exception as e:
-                    # add_note api is support from python 3.11+
-                    if sys.version_info >= (3, 11) and _no_jaxtyping_note(e):
-                        shape_info = shape_str(memos)
-                        if shape_info != "":
-                            msg = (
-                                "The preceding error occurred within the scope of a "
-                                "`jaxtyping.jaxtyped` function, and may be due to a "
-                                "typecheck error. "
-                            )
-                            e.add_note(_jaxtyping_note_str(_spacer + msg + shape_info))
-                    raise
-                finally:
-                    pop_shape_memo()
+                pass
 
         else:
             # New-style
@@ -520,27 +501,7 @@ def jaxtyped(fn=_sentinel, *, typechecker=_sentinel):
 
             @ft.wraps(fn)
             def wrapped_fn(*args, **kwargs):
-                __tracebackhide__ = True
-
-                if (
-                    config.jaxtyping_disable
-                    or getattr(fn, "__no_type_check__", False)
-                    or getattr(wrapped_fn_holder[0](), "__no_type_check__", False)
-                ):
-                    return fn(*args, **kwargs)
-
-                # Raise bind-time errors before we do any shape analysis. (I.e. skip
-                # the pointless jaxtyping information for a non-typechecking failure.)
-                bound = param_signature.bind(*args, **kwargs)
-                bound.apply_defaults()
-
-                memos = push_shape_memo(bound.arguments)
-                try:
-                    # Put this in a separate frame to make debugging easier, without
-                    # just always ending up on the `pop_shape_memo` line below.
-                    return wrapped_fn_impl(args, kwargs, bound, memos)
-                finally:
-                    pop_shape_memo()
+                pass
 
             wrapped_fn_holder.append(weakref.ref(wrapped_fn))
 
@@ -811,8 +772,7 @@ def _pformat(x, short_self: bool):
             else:
 
                 def custom(obj):
-                    if obj is self:
-                        return wadler_lindig.TextDoc(f"{type(obj).__name__}(...)")
+                    pass
 
                 pformat = ft.partial(pformat, custom=custom)
     try:

@@ -23,43 +23,10 @@ from ._import_hook import install_import_hook
 
 
 def pytest_addoption(parser):
-    group = parser.getgroup("jaxtyping")
-    group.addoption(
-        "--jaxtyping-packages",
-        action="store",
-        help="comma separated name list of packages and modules to instrument for "
-        "type checking with jaxtyping. The last element in the list should be the "
-        "type checker to use, e.g. "
-        "--jaxtyping-packages=foopackage,barpackage,typeguard.typechecked",
-    )
+    pass
 
 
 def pytest_load_initial_conftests(early_config, parser, args):
     # We run this function before conftest.py files are loaded,
     # so we can instrument imports before any code is run.
-    del early_config
-    options = parser.parse_known_args(args)
-    value = options.jaxtyping_packages
-    if not value:
-        return
-
-    maxsplit = -1
-    # We avoid splitting on commas inside of the typechecker constructor
-    # (e.g. `beartype.beartype(option_a=..., option_b=...)`)
-    if index := value.find("(") != -1:
-        maxsplit = value[:index].count(",") + 1
-
-    packages = [pkg.strip() for pkg in value.split(",", maxsplit=maxsplit)]
-    *packages, typechecker = packages
-
-    already_imported_packages = sorted(
-        package for package in packages if package in sys.modules
-    )
-    if already_imported_packages:
-        message = (
-            "jaxtyping cannot check these packages because they "
-            "are already imported: {}"
-        )
-        raise RuntimeError(message.format(", ".join(already_imported_packages)))
-
-    install_import_hook(packages, typechecker)
+    pass

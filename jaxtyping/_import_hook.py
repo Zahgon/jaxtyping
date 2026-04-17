@@ -64,7 +64,7 @@ from unittest.mock import patch
 
 # The name of this function is magical
 def _call_with_frames_removed(f, *args, **kwargs):
-    return f(*args, **kwargs)
+    pass
 
 
 def _optimized_cache_from_source(typechecker_hash, /, path, debug_override=None):
@@ -82,9 +82,7 @@ def _optimized_cache_from_source(typechecker_hash, /, path, debug_override=None)
     #    double-decorators.
     # Version 9: Now reporting the correct source code lines. (Important when used with
     #    a debugger.)
-    return cache_from_source(
-        path, debug_override, optimization=f"jaxtyping9{typechecker_hash}"
-    )
+    pass
 
 
 class Typechecker:
@@ -118,20 +116,13 @@ class Typechecker:
             )
 
     def get_hash(self):
-        return self.hash
+        pass
 
     def get_ast(self):
         # Note that we compile AST only if we missed importlib cache.
         # No caching on this function! We modify the return type every time, with
         # its appropriate source code location.
-        return (
-            ast.parse(
-                f"@jaxtyping.jaxtyped(typechecker=jaxtyping._import_hook.Typechecker.lookup['{self.hash}'])\n"
-                "def _():\n    ..."
-            )
-            .body[0]
-            .decorator_list[0]
-        )
+        pass
 
 
 class JaxtypingTransformer(ast.NodeVisitor):
@@ -141,30 +132,12 @@ class JaxtypingTransformer(ast.NodeVisitor):
 
     def visit_Module(self, node: ast.Module):
         # Insert "import jaxtyping" after any "from __future__ ..." imports
-        for i, child in enumerate(node.body):
-            if isinstance(child, ast.ImportFrom) and child.module == "__future__":
-                continue
-            elif isinstance(child, ast.Expr) and isinstance(child.value, ast.Constant):
-                continue  # module docstring
-            else:
-                node.body.insert(i, ast.Import(names=[ast.alias("jaxtyping", None)]))
-                break
-
-        self._parents.append(node)
-        self.generic_visit(node)
-        self._parents.pop()
-        return node
+        pass
 
     def visit_ClassDef(self, node: ast.ClassDef):
         # Place at the start of the decorator list, so that `@dataclass` decorators get
         # called first.
-        decorator = self._typechecker.get_ast()
-        ast.copy_location(decorator, node)
-        node.decorator_list.insert(0, decorator)
-        self._parents.append(node)
-        self.generic_visit(node)
-        self._parents.pop()
-        return node
+        pass
 
     def visit_FunctionDef(self, node: ast.FunctionDef):
         # Originally, we had some code here to explicitly check if the function
@@ -174,28 +147,7 @@ class JaxtypingTransformer(ast.NodeVisitor):
         # had type annotations in the body of the function (or
         # `assert isinstance(..., SomeType)`).
 
-        decorator = self._typechecker.get_ast()
-        ast.copy_location(decorator, node)
-        # Place at the end of the decorator list, because:
-        # - as otherwise we wrap e.g. `jax.custom_{jvp,vjp}` and lose the ability
-        #     to `defjvp` etc.
-        # - decorators frequently remove annotations from functions, and we'd like
-        #     to use those annotations.
-        # - typeguard in particular wants to be at the end of the decorator list, as
-        #     it works by recompling the wrapped function.
-        #
-        # Note that the counter-argument here is that we'd like to place this
-        # at the start of the decorator list, in case a typechecking annotation
-        # has been manually applied, and we'd need to be above that. In this
-        # case we're just going to have to need to ask the user to remove their
-        # typechecking annotation (and let this decorator do it instead).
-        # It's more important we be compatible with normal JAX code.
-        node.decorator_list.append(decorator)
-
-        self._parents.append(node)
-        self.generic_visit(node)
-        self._parents.pop()
-        return node
+        pass
 
 
 class _JaxtypingLoader(SourceFileLoader):
@@ -204,30 +156,12 @@ class _JaxtypingLoader(SourceFileLoader):
         self._typechecker = typechecker
 
     def source_to_code(self, data, path, *, _optimize=-1):
-        source = decode_source(data)
-        tree = _call_with_frames_removed(
-            compile,
-            source,
-            path,
-            "exec",
-            ast.PyCF_ONLY_AST,
-            dont_inherit=True,
-            optimize=_optimize,
-        )
-        tree = JaxtypingTransformer(typechecker=self._typechecker).visit(tree)
-        ast.fix_missing_locations(tree)
-        return _call_with_frames_removed(
-            compile, tree, path, "exec", dont_inherit=True, optimize=_optimize
-        )
+        pass
 
     def exec_module(self, module):
         # Use a custom optimization marker - the import lock should make this monkey
         # patch safe
-        with patch(
-            "importlib._bootstrap_external.cache_from_source",
-            ft.partial(_optimized_cache_from_source, self._typechecker.get_hash()),
-        ):
-            return super().exec_module(module)
+        pass
 
 
 class _JaxtypingFinder(MetaPathFinder):
@@ -279,10 +213,7 @@ class ImportHookManager:
         self.uninstall()
 
     def uninstall(self):
-        try:
-            sys.meta_path.remove(self.hook)
-        except ValueError:
-            pass  # already removed
+        pass
 
 
 # Deliberately no default for `typechecker` so that folks must opt-in to not having

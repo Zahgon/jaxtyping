@@ -85,7 +85,7 @@ if TYPE_CHECKING:
 
     def typeguard_ignore(f: _F) -> _F:
         """This decorator is a noop during static type-checking."""
-        return f
+        pass
 else:
     from typing import no_type_check as typeguard_ignore
 
@@ -177,10 +177,7 @@ class _TypeCheckMemo:
 
 
 def _strip_annotation(annotation):
-    if isinstance(annotation, str):
-        return annotation.strip("'")
-    else:
-        return annotation
+    pass
 
 
 class _CallMemo(_TypeCheckMemo):
@@ -359,66 +356,11 @@ def function_name(func: Callable) -> str:
 
 
 def check_callable(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
-    if not callable(value):
-        raise TypeError('{} must be a callable'.format(argname))
-
-    if getattr(expected_type, "__args__", None):
-        try:
-            signature = inspect.signature(value)
-        except (TypeError, ValueError):
-            return
-
-        if hasattr(expected_type, '__result__'):
-            # Python 3.5
-            argument_types = expected_type.__args__
-            check_args = argument_types is not Ellipsis
-        else:
-            # Python 3.6
-            argument_types = expected_type.__args__[:-1]
-            check_args = argument_types != (Ellipsis,)
-
-        if check_args:
-            # The callable must not have keyword-only arguments without defaults
-            unfulfilled_kwonlyargs = [
-                param.name for param in signature.parameters.values() if
-                param.kind == Parameter.KEYWORD_ONLY and param.default == Parameter.empty]
-            if unfulfilled_kwonlyargs:
-                raise TypeError(
-                    'callable passed as {} has mandatory keyword-only arguments in its '
-                    'declaration: {}'.format(argname, ', '.join(unfulfilled_kwonlyargs)))
-
-            num_mandatory_args = len([
-                param.name for param in signature.parameters.values()
-                if param.kind in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD) and
-                param.default is Parameter.empty])
-            has_varargs = any(param for param in signature.parameters.values()
-                              if param.kind == Parameter.VAR_POSITIONAL)
-
-            if num_mandatory_args > len(argument_types):
-                raise TypeError(
-                    'callable passed as {} has too many arguments in its declaration; expected {} '
-                    'but {} argument(s) declared'.format(argname, len(argument_types),
-                                                         num_mandatory_args))
-            elif not has_varargs and num_mandatory_args < len(argument_types):
-                raise TypeError(
-                    'callable passed as {} has too few arguments in its declaration; expected {} '
-                    'but {} argument(s) declared'.format(argname, len(argument_types),
-                                                         num_mandatory_args))
+    pass
 
 
 def check_dict(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
-    if not isinstance(value, dict):
-        raise TypeError('type of {} must be a dict; got {} instead'.
-                        format(argname, qualified_name(value)))
-
-    if expected_type is not dict:
-        if (hasattr(expected_type, "__args__") and
-                expected_type.__args__ not in (None, expected_type.__parameters__)):
-            key_type, value_type = expected_type.__args__
-            if key_type is not Any or value_type is not Any:
-                for k, v in value.items():
-                    check_type('keys of {}'.format(argname), k, key_type, memo)
-                    check_type('{}[{!r}]'.format(argname, k), v, value_type, memo)
+    pass
 
 
 def check_typed_dict(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
@@ -446,44 +388,15 @@ def check_typed_dict(argname: str, value, expected_type, memo: _TypeCheckMemo) -
 
 
 def check_list(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
-    if not isinstance(value, list):
-        raise TypeError('type of {} must be a list; got {} instead'.
-                        format(argname, qualified_name(value)))
-
-    if expected_type is not list:
-        if hasattr(expected_type, "__args__") and expected_type.__args__ not in \
-                (None, expected_type.__parameters__):
-            value_type = expected_type.__args__[0]
-            if value_type is not Any:
-                for i, v in enumerate(value):
-                    check_type('{}[{}]'.format(argname, i), v, value_type, memo)
+    pass
 
 
 def check_sequence(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
-    if not isinstance(value, collections.abc.Sequence):
-        raise TypeError('type of {} must be a sequence; got {} instead'.
-                        format(argname, qualified_name(value)))
-
-    if hasattr(expected_type, "__args__") and expected_type.__args__ not in \
-            (None, expected_type.__parameters__):
-        value_type = expected_type.__args__[0]
-        if value_type is not Any:
-            for i, v in enumerate(value):
-                check_type('{}[{}]'.format(argname, i), v, value_type, memo)
+    pass
 
 
 def check_set(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
-    if not isinstance(value, AbstractSet):
-        raise TypeError('type of {} must be a set; got {} instead'.
-                        format(argname, qualified_name(value)))
-
-    if expected_type is not set:
-        if hasattr(expected_type, "__args__") and expected_type.__args__ not in \
-                (None, expected_type.__parameters__):
-            value_type = expected_type.__args__[0]
-            if value_type is not Any:
-                for v in value:
-                    check_type('elements of {}'.format(argname), v, value_type, memo)
+    pass
 
 
 def check_tuple(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
@@ -561,38 +474,7 @@ def check_union(argname: str, value, expected_type, memo: _TypeCheckMemo) -> Non
 
 
 def check_class(argname: str, value, expected_type, memo: _TypeCheckMemo) -> None:
-    if not isclass(value):
-        raise TypeError('type of {} must be a type; got {} instead'.format(
-            argname, qualified_name(value)))
-
-    # Needed on Python 3.7+
-    if expected_type is Type:
-        return
-
-    if getattr(expected_type, '__origin__', None) in (Type, type):
-        expected_class = expected_type.__args__[0]
-    else:
-        expected_class = expected_type
-
-    if expected_class is Any:
-        return
-    elif isinstance(expected_class, TypeVar):
-        check_typevar(argname, value, expected_class, memo, True)
-    elif getattr(expected_class, '__origin__', None) is Union:
-        for arg in expected_class.__args__:
-            try:
-                check_class(argname, value, arg, memo)
-                break
-            except TypeError:
-                pass
-        else:
-            formatted_args = ', '.join(get_type_name(arg) for arg in expected_class.__args__)
-            raise TypeError('{} must match one of the following: ({}); got {} instead'.format(
-                argname, formatted_args, qualified_name(value)
-            ))
-    elif not issubclass(value, expected_class):
-        raise TypeError('{} must be a subclass of {}; got {} instead'.format(
-            argname, qualified_name(expected_class), qualified_name(value)))
+    pass
 
 
 def check_typevar(argname: str, value, typevar: TypeVar, memo: _TypeCheckMemo,
@@ -905,25 +787,13 @@ class TypeCheckedGenerator:
         return getattr(self.__wrapped, name)
 
     def throw(self, *args):
-        return self.__wrapped.throw(*args)
+        pass
 
     def close(self):
-        self.__wrapped.close()
+        pass
 
     def send(self, obj):
-        if self.__initialized:
-            check_type('value sent to generator', obj, self.__send_type, memo=self.__memo)
-        else:
-            self.__initialized = True
-
-        try:
-            value = self.__wrapped.send(obj)
-        except StopIteration as exc:
-            check_type('return value', exc.value, self.__return_type, memo=self.__memo)
-            raise
-
-        check_type('value yielded from generator', value, self.__yield_type, memo=self.__memo)
-        return value
+        pass
 
 
 class TypeCheckedAsyncGenerator:
@@ -945,20 +815,13 @@ class TypeCheckedAsyncGenerator:
         return getattr(self.__wrapped, name)
 
     def athrow(self, *args):
-        return self.__wrapped.athrow(*args)
+        pass
 
     def aclose(self):
-        return self.__wrapped.aclose()
+        pass
 
     async def asend(self, obj):
-        if self.__initialized:
-            check_type('value sent to generator', obj, self.__send_type, memo=self.__memo)
-        else:
-            self.__initialized = True
-
-        value = await self.__wrapped.asend(obj)
-        check_type('value yielded from generator', value, self.__yield_type, memo=self.__memo)
-        return value
+        pass
 
 
 @overload
@@ -1033,32 +896,10 @@ def typechecked(func=None, *, always=False, _localns: Optional[Dict[str, Any]] =
         return func
 
     def wrapper(*args, **kwargs):
-        memo = _CallMemo(python_func, _localns, args=args, kwargs=kwargs)
-        check_argument_types(memo)
-        retval = func(*args, **kwargs)
-        try:
-            check_return_type(retval, memo)
-        except TypeError as exc:
-            raise TypeError(*exc.args) from None
-
-        # If a generator is returned, wrap it if its yield/send/return types can be checked
-        if inspect.isgenerator(retval) or isasyncgen(retval):
-            return_type = memo.type_hints.get('return')
-            if return_type:
-                origin = getattr(return_type, '__origin__', None)
-                if origin in generator_origin_types:
-                    return TypeCheckedGenerator(retval, memo)
-                elif origin is not None and origin in asyncgen_origin_types:
-                    return TypeCheckedAsyncGenerator(retval, memo)
-
-        return retval
+        pass
 
     async def async_wrapper(*args, **kwargs):
-        memo = _CallMemo(python_func, _localns, args=args, kwargs=kwargs)
-        check_argument_types(memo)
-        retval = await func(*args, **kwargs)
-        check_return_type(retval, memo)
-        return retval
+        pass
 
     if inspect.iscoroutinefunction(func):
         if python_func.__code__ is not async_wrapper.__code__:
@@ -1106,7 +947,7 @@ class TypeWarning(UserWarning):
     @property
     def stack(self):
         """Return the stack where the last frame is from the target function."""
-        return extract_stack(self.frame)
+        pass
 
     def print_stack(self, file: TextIO = None, limit: int = None) -> None:
         """
@@ -1152,51 +993,16 @@ class TypeChecker:
     @property
     def active(self) -> bool:
         """Return ``True`` if currently collecting type violations."""
-        return self._active
+        pass
 
     def should_check_type(self, func: Callable) -> bool:
-        if not func.__annotations__:
-            # No point in checking if there are no type hints
-            return False
-        elif isasyncgenfunction(func):
-            # Async generators cannot be supported because the return arg is of an opaque builtin
-            # type (async_generator_wrapped_value)
-            return False
-        else:
-            # Check types if the module matches any of the package prefixes
-            return any(func.__module__ == package or func.__module__.startswith(package + '.')
-                       for package in self._packages)
+        pass
 
     def start(self):
-        if self._active:
-            raise RuntimeError('type checker already running')
-
-        self._active = True
-
-        # Install this instance as the current profiler
-        self._previous_profiler = sys.getprofile()
-        sys.setprofile(self)
-
-        # If requested, set this instance as the default profiler for all future threads
-        # (does not affect existing threads)
-        if self.all_threads:
-            self._previous_thread_profiler = threading._profile_hook
-            threading.setprofile(self)
+        pass
 
     def stop(self):
-        if self._active:
-            if sys.getprofile() is self:
-                sys.setprofile(self._previous_profiler)
-            else:  # pragma: no cover
-                warn('the system profiling hook has changed unexpectedly')
-
-            if self.all_threads:
-                if threading._profile_hook is self:
-                    threading.setprofile(self._previous_thread_profiler)
-                else:  # pragma: no cover
-                    warn('the threading profiling hook has changed unexpectedly')
-
-            self._active = False
+        pass
 
     def __enter__(self):
         self.start()

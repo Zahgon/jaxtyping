@@ -135,47 +135,7 @@ def _check_dims(
     single_memo: dict[str, int],
     arg_memo: dict[str, Any],
 ) -> str:
-    assert len(cls_dims) == len(obj_shape)
-    for cls_dim, obj_size in zip(cls_dims, obj_shape):
-        if cls_dim is _anonymous_dim:
-            pass
-        elif cls_dim.broadcastable and obj_size == 1:
-            pass
-        elif type(cls_dim) is _FixedDim:
-            if cls_dim.size != obj_size:
-                return f"the dimension size {obj_size} does not equal {cls_dim.size} as expected by the type hint"  # noqa: E501
-        elif type(cls_dim) is _SymbolicDim:
-            try:
-                # Support f-string syntax.
-                # https://stackoverflow.com/a/53671539/22545467
-                elem = eval(f"f'{cls_dim.elem}'", arg_memo.copy())
-                # Make a copy to avoid `__builtins__` getting added as a key.
-                eval_size = eval(elem, single_memo.copy())
-            except NameError as e:
-                raise AnnotationError(
-                    f"Cannot process symbolic axis '{cls_dim.elem}' as "
-                    "some axis names have not been processed. "
-                    "Have you applied the `jaxtyped` decorator? "
-                    "In practice you should usually only use symbolic axes in "
-                    "annotations for return types, referring only to axes "
-                    "annotated for arguments."
-                ) from e
-            if eval_size != obj_size:
-                return f"the dimension size {obj_size} does not equal the existing value of {cls_dim.elem}={eval_size}"  # noqa: E501
-        else:
-            assert type(cls_dim) is _NamedDim
-            if cls_dim.treepath:
-                name = get_treepath_memo() + cls_dim.name
-            else:
-                name = cls_dim.name
-            try:
-                cls_size = single_memo[name]
-            except KeyError:
-                single_memo[name] = obj_size
-            else:
-                if cls_size != obj_size:
-                    return f"the size of dimension {cls_dim.name} is {obj_size} which does not equal the existing value of {cls_size}"  # noqa: E501
-    return ""
+    pass
 
 
 def _dtype_is_numpy_struct_array(dtype):
@@ -268,91 +228,22 @@ class _MetaAbstractArray(type):
         variadic_memo: dict[str, tuple[bool, tuple[int, ...]]],
         arg_memo: dict[str, Any],
     ) -> str:
-        if cls.index_variadic is None:
-            if len(obj.shape) != len(cls.dims):
-                return f"this array has {len(obj.shape)} dimensions, not the {len(cls.dims)} expected by the type hint"  # noqa: E501
-            return _check_dims(cls.dims, obj.shape, single_memo, arg_memo)
-        else:
-            if len(obj.shape) < len(cls.dims) - 1:
-                return f"this array has {len(obj.shape)} dimensions, which is fewer than {len(cls.dims) - 1} that is the minimum expected by the type hint"  # noqa: E501
-            i = cls.index_variadic
-            j = -(len(cls.dims) - i - 1)
-            if j == 0:
-                j = None
-            prefix_check = _check_dims(
-                cls.dims[:i], obj.shape[:i], single_memo, arg_memo
-            )
-            if prefix_check != "":
-                return prefix_check
-            if j is not None:
-                suffix_check = _check_dims(
-                    cls.dims[j:], obj.shape[j:], single_memo, arg_memo
-                )
-                if suffix_check != "":
-                    return suffix_check
-            variadic_dim = cls.dims[i]
-            if variadic_dim is _anonymous_variadic_dim:
-                return ""
-            else:
-                assert type(variadic_dim) is _NamedVariadicDim
-                if variadic_dim.treepath:
-                    name = get_treepath_memo() + variadic_dim.name
-                else:
-                    name = variadic_dim.name
-                broadcastable = variadic_dim.broadcastable
-                try:
-                    prev_broadcastable, prev_shape = variadic_memo[name]
-                except KeyError:
-                    variadic_memo[name] = (broadcastable, obj.shape[i:j])
-                    return ""
-                else:
-                    new_shape = obj.shape[i:j]
-                    if prev_broadcastable:
-                        try:
-                            broadcast_shape = np.broadcast_shapes(new_shape, prev_shape)
-                        except ValueError:  # not broadcastable e.g. (3, 4) and (5,)
-                            return f"the shape of its variadic dimensions '*{variadic_dim.name}' is {new_shape}, which cannot be broadcast with the existing value of {prev_shape}"  # noqa: E501
-                        if not broadcastable and broadcast_shape != new_shape:
-                            return f"the shape of its variadic dimensions '*{variadic_dim.name}' is {new_shape}, which the existing value of {prev_shape} cannot be broadcast to"  # noqa: E501
-                        variadic_memo[name] = (broadcastable, broadcast_shape)
-                    else:
-                        if broadcastable:
-                            try:
-                                broadcast_shape = np.broadcast_shapes(
-                                    new_shape, prev_shape
-                                )
-                            except ValueError:  # not broadcastable e.g. (3, 4) and (5,)
-                                return f"the shape of its variadic dimensions '*{variadic_dim.name}' is {new_shape}, which cannot be broadcast with the existing value of {prev_shape}"  # noqa: E501
-                            if broadcast_shape != prev_shape:
-                                return f"the shape of its variadic dimensions '*{variadic_dim.name}' is {new_shape}, which cannot be broadcast to the existing value of {prev_shape}"  # noqa: E501
-                        else:
-                            if new_shape != prev_shape:
-                                return f"the shape of its variadic dimensions '*{variadic_dim.name}' is {new_shape}, which does not equal the existing value of {prev_shape}"  # noqa: E501
-                    return ""
-            assert False
+        pass
 
 
 def _return_abstractarray():
-    return AbstractArray
+    pass
 
 
 def _pickle_array_annotation(x: type["AbstractArray"]):
-    if x is AbstractArray:
-        return _return_abstractarray, ()
-    else:
-        return x.dtype.__getitem__, ((x.array_type, x.dim_str),)
+    pass
 
 
 copyreg.pickle(_MetaAbstractArray, _pickle_array_annotation)
 
 
 def _check_scalar(dtype, dtypes, dims):
-    for dim in dims:
-        if dim is not _anonymous_variadic_dim and not isinstance(
-            dim, _NamedVariadicDim
-        ):
-            return False
-    return (_any_dtype is dtypes) or any(d.startswith(dtype) for d in dtypes)
+    pass
 
 
 class AbstractArray(metaclass=_MetaAbstractArray):
@@ -386,278 +277,15 @@ if sys.version_info >= (3, 10):
 
 @ft.lru_cache(maxsize=None)
 def _make_array_cached(array_type, dim_str, dtypes, name):
-    if not isinstance(dim_str, str):
-        raise ValueError(
-            "Shape specification must be a string. Axes should be separated with "
-            "spaces."
-        )
-    dims = []
-    index_variadic = None
-    for index, elem in enumerate(dim_str.split()):
-        if "," in elem and "(" not in elem:
-            # Common mistake.
-            # Disable in the case that there's brackets to allow for function calls,
-            # e.g. `min(foo,bar)`, in symbolic axes.
-            raise ValueError("Axes should be separated with spaces, not commas")
-        if elem.endswith("#"):
-            raise ValueError(
-                "As of jaxtyping v0.1.0, broadcastable axes are now denoted "
-                "with a # at the start, rather than at the end"
-            )
-
-        if "..." in elem:
-            if elem != "...":
-                raise ValueError(
-                    f"Anonymous multiple axes '...' must be used on its own; got {elem}"
-                )
-            broadcastable = False
-            variadic = True
-            anonymous = True
-            treepath = False
-            dim_type = _DimType.named
-        else:
-            broadcastable = False
-            variadic = False
-            anonymous = False
-            treepath = False
-            while True:
-                if len(elem) == 0:
-                    # This branch needed as just `_` is valid
-                    break
-                first_char = elem[0]
-                if first_char == "#":
-                    if broadcastable:
-                        raise ValueError(
-                            "Do not use # twice to denote broadcastability, e.g. "
-                            "`##foo` is not allowed"
-                        )
-                    broadcastable = True
-                    elem = elem[1:]
-                elif first_char == "*":
-                    if variadic:
-                        raise ValueError(
-                            "Do not use * twice to denote accepting multiple "
-                            "axes, e.g. `**foo` is not allowed"
-                        )
-                    variadic = True
-                    elem = elem[1:]
-                elif first_char == "_":
-                    if anonymous:
-                        raise ValueError(
-                            "Do not use _ twice to denote anonymity, e.g. `__foo` "
-                            "is not allowed"
-                        )
-                    anonymous = True
-                    elem = elem[1:]
-                elif first_char == "?":
-                    if treepath:
-                        raise ValueError(
-                            "Do not use ? twice to denote dependence on location "
-                            "within a PyTree, e.g. `??foo` is not allowed"
-                        )
-                    treepath = True
-                    elem = elem[1:]
-                # Allow e.g. `foo=4` as an alternate syntax for just `4`, so that one
-                # can write e.g. `Float[jax.Array, "rows=3 cols=4"]`
-                elif elem.count("=") == 1:
-                    _, elem = elem.split("=")
-                else:
-                    break
-            if len(elem) == 0 or elem.isidentifier():
-                dim_type = _DimType.named
-            else:
-                try:
-                    elem = int(elem)
-                except ValueError:
-                    dim_type = _DimType.symbolic
-                else:
-                    dim_type = _DimType.fixed
-
-        if variadic:
-            if index_variadic is not None:
-                raise ValueError(
-                    "Cannot use variadic specifiers (`*name` or `...`) more than once."
-                )
-            index_variadic = index
-
-        if dim_type is _DimType.fixed:
-            if variadic:
-                raise ValueError(
-                    "Cannot have a fixed axis bind to multiple axes, e.g. "
-                    "`*4` is not allowed."
-                )
-            if anonymous:
-                raise ValueError(
-                    "Cannot have a fixed axis be anonymous, e.g. `_4` is not allowed."
-                )
-            if treepath:
-                raise ValueError(
-                    "Cannot have a fixed axis have tree-path dependence, e.g. `?4` is "
-                    "not allowed."
-                )
-            elem = _FixedDim(elem, broadcastable)
-        elif dim_type is _DimType.named:
-            if anonymous:
-                if broadcastable:
-                    raise ValueError(
-                        "Cannot have an axis be both anonymous and "
-                        "broadcastable, e.g. `#_` is not allowed."
-                    )
-                if variadic:
-                    elem = _anonymous_variadic_dim
-                else:
-                    elem = _anonymous_dim
-            else:
-                if variadic:
-                    elem = _NamedVariadicDim(elem, broadcastable, treepath)
-                else:
-                    elem = _NamedDim(elem, broadcastable, treepath)
-        else:
-            assert dim_type is _DimType.symbolic
-            if anonymous:
-                raise ValueError(
-                    "Cannot have a symbolic axis be anonymous, e.g. "
-                    "`_foo+bar` is not allowed"
-                )
-            if variadic:
-                raise ValueError(
-                    "Cannot have symbolic multiple-axes, e.g. `*foo+bar` is not allowed"
-                )
-            if treepath:
-                raise ValueError(
-                    "Cannot have a symbolic axis with tree-path dependence, e.g. "
-                    "`?foo+bar` is not allowed"
-                )
-            elem = _SymbolicDim(elem, broadcastable)
-        dims.append(elem)
-    dims = tuple(dims)
-
-    # Allow Python built-in numeric types.
-    # TODO: do something more generic than this? Should we _make all types
-    # that have `shape` and `dtype` attributes or something?
-    array_origin = get_origin(array_type)
-    if array_origin is not None:
-        array_type = array_origin
-    if array_type is bool:
-        if _check_scalar("bool", dtypes, dims):
-            return array_type
-        else:
-            return _not_made
-    elif array_type is int:
-        if _check_scalar("int", dtypes, dims):
-            return array_type
-        else:
-            return _not_made
-    elif array_type is float:
-        if _check_scalar("float", dtypes, dims):
-            return array_type
-        else:
-            return _not_made
-    elif array_type is complex:
-        if _check_scalar("complex", dtypes, dims):
-            return array_type
-        else:
-            return _not_made
-    elif IS_NUMPY_INSTALLED and array_type is np.bool_:
-        if _check_scalar("bool", dtypes, dims):
-            return array_type
-        else:
-            return _not_made
-    elif IS_NUMPY_INSTALLED and (array_type is np.generic or array_type is np.number):
-        if _check_scalar("", dtypes, dims):
-            return array_type
-        else:
-            return _not_made
-    if array_type is not Any and issubclass(array_type, AbstractArray):
-        if dtypes is _any_dtype:
-            dtypes = array_type.dtypes
-        elif array_type.dtypes is not _any_dtype:
-            dtypes = tuple(x for x in dtypes if x in array_type.dtypes)
-            if len(dtypes) == 0:
-                raise ValueError(
-                    "A jaxtyping annotation cannot be extended with no overlapping "
-                    "dtypes. For example, `Bool[Float[jax.Array, 'dim1'], 'dim2']` is "
-                    "an error. You probably want to make the outer wrapper be `Shaped`."
-                )
-        if array_type.index_variadic is not None:
-            if index_variadic is None:
-                index_variadic = array_type.index_variadic + len(dims)
-            else:
-                raise ValueError(
-                    "Cannot use variadic specifiers (`*name` or `...`) "
-                    "in both the original array and the extended array"
-                )
-        dims = dims + array_type.dims
-        dim_str = dim_str + " " + array_type.dim_str
-        array_type = array_type.array_type
-    try:
-        type_str = array_type.__name__
-    except AttributeError:
-        type_str = repr(array_type)
-    if _array_name_format == "dtype_and_shape":
-        name = f"{name}[{type_str}, '{dim_str}']"
-    elif _array_name_format == "array":
-        name = type_str
-    else:
-        raise ValueError(f"array_name_format {_array_name_format} not recognised")
-
-    return (array_type, name, dtypes, dims, index_variadic, dim_str)
+    pass
 
 
 def _make_array(x, dim_str, dtype):
-    out = _make_array_cached(x, dim_str, dtype.dtypes, dtype.__name__)
-
-    if type(out) is tuple:
-        array_type, name, dtypes, dims, index_variadic, dim_str = out
-
-        out = _MetaAbstractArray(
-            name,
-            (AbstractArray,),
-            dict(
-                dtype=dtype,
-                array_type=array_type,
-                dim_str=dim_str,
-                dtypes=dtypes,
-                dims=dims,
-                index_variadic=index_variadic,
-            ),
-        )
-        if getattr(typing, "GENERATING_DOCUMENTATION", "") in {"", "jaxtyping"}:
-            out.__module__ = "jaxtyping"
-        else:
-            out.__module__ = "builtins"
-
-    return out
+    pass
 
 
 def _normalize_array_type(array_type):
-    if IS_NUMPY_INSTALLED and array_type is npt.ArrayLike:
-        # We special-case `numpy.typing.ArrayLike`. This is to work around
-        # https://github.com/numpy/numpy/commit/1041f940f91660c91770679c60f6e63539581c72
-        # which removes `bool`/`int`/`float` from the union.
-        if hasattr(array_type, "__value__"):
-            # Sometimes this is a TypeAliasType...
-            unpacked = get_args(array_type.__value__)
-        else:
-            # ...sometimes this is a union.
-            unpacked = get_args(array_type)
-        return Union[(*unpacked, bool, int, float, complex)]
-    elif isinstance(array_type, TypeVar):
-        bound = array_type.__bound__
-        if bound is None:
-            constraints = array_type.__constraints__
-            if constraints == ():
-                return Any
-            else:
-                return _normalize_array_type(Union[constraints])
-        else:
-            return _normalize_array_type(bound)
-    elif isinstance(array_type, TypeAliasType):
-        return _normalize_array_type(array_type.__value__)
-    elif get_origin(array_type) in _union_types:
-        return Union[tuple(_normalize_array_type(x) for x in get_args(array_type))]
-    else:
-        return array_type
+    pass
 
 
 class _MetaAbstractDtype(type):
