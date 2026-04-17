@@ -6,3 +6,6 @@ site/
 .all_objects.cache
 uv.lock
 .python-version
+
+.aider*
+logs/
