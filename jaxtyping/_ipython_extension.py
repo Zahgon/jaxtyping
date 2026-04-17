@@ -21,36 +21,8 @@ from ._import_hook import JaxtypingTransformer, Typechecker
 
 
 def choose_typechecker_magics():
-    # The import is local to avoid degrading import times when the magic is
-    # not needed.
-    from IPython.core.magic import line_magic, Magics, magics_class
-
-    @magics_class
-    class ChooseTypecheckerMagics(Magics):
-        @line_magic("jaxtyping.typechecker")
-        def typechecker(self, typechecker):
-            # remove old JaxtypingTransformer, if present
-            self.shell.ast_transformers = list(
-                filter(
-                    lambda x: not isinstance(x, JaxtypingTransformer),
-                    self.shell.ast_transformers,
-                )
-            )
-
-            # add new one
-            self.shell.ast_transformers.append(
-                JaxtypingTransformer(typechecker=Typechecker(typechecker))
-            )
-
-    return ChooseTypecheckerMagics
+    pass
 
 
 def load_ipython_extension(ipython):
-    try:
-        ChooseTypecheckerMagics = choose_typechecker_magics()
-    except Exception as e:
-        # Very broad exception-handling, as e.g. IPython will sometimes be
-        # present but fail to import for mysterious reasons.
-        raise RuntimeError("Failed to define jaxtyping.typechecker magic") from e
-
-    ipython.register_magics(ChooseTypecheckerMagics)
+    pass

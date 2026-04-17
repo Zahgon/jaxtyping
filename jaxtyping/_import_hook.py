@@ -177,15 +177,7 @@ class _JaxtypingFinder(MetaPathFinder):
         self._typechecker = typechecker
 
     def find_spec(self, fullname, path=None, target=None):
-        if self.should_instrument(fullname):
-            spec = self._original_pathfinder.find_spec(fullname, path, target)
-            if spec is not None and isinstance(spec.loader, SourceFileLoader):
-                spec.loader = _JaxtypingLoader(
-                    spec.loader.name, spec.loader.path, typechecker=self._typechecker
-                )
-                return spec
-
-        return None
+        pass
 
     def should_instrument(self, module_name: str) -> bool:
         """Determine whether the module with the given name should be instrumented.
@@ -195,11 +187,7 @@ class _JaxtypingFinder(MetaPathFinder):
         - `module_name`: the full name of the module that is about to be imported
             (e.g. ``xyz.abc``)
         """
-        for module in self.modules:
-            if module_name == module or module_name.startswith(module + "."):
-                return True
-
-        return False
+        pass
 
 
 class ImportHookManager:
@@ -321,24 +309,4 @@ def install_import_hook(modules: Union[str, Sequence[str]], typechecker: Optiona
         `some_other_decorator = dataclasses.dataclass`.
     """  # noqa: E501
 
-    if isinstance(modules, str):
-        modules = [modules]
-
-    # Support old less-flexible API.
-    if isinstance(typechecker, tuple):
-        typechecker = ".".join(typechecker)
-
-    for i, finder in enumerate(sys.meta_path):
-        if (
-            isclass(finder)
-            and finder.__name__ == "PathFinder"
-            and hasattr(finder, "find_spec")
-        ):
-            break
-    else:
-        raise RuntimeError("Cannot find a PathFinder in sys.meta_path")
-
-    wrapped_typechecker = Typechecker(typechecker)
-    hook = _JaxtypingFinder(modules, finder, wrapped_typechecker)
-    sys.meta_path.insert(0, hook)
-    return ImportHookManager(hook)
+    pass

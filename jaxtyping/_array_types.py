@@ -72,12 +72,11 @@ _array_name_format = "dtype_and_shape"
 
 
 def get_array_name_format():
-    return _array_name_format
+    pass
 
 
 def set_array_name_format(value):
-    global _array_name_format
-    _array_name_format = value
+    pass
 
 
 _any_dtype = object()
@@ -139,87 +138,20 @@ def _check_dims(
 
 
 def _dtype_is_numpy_struct_array(dtype):
-    return (
-        IS_NUMPY_INSTALLED
-        and (dtype.type.__name__ == "void")
-        and (dtype is not np.dtype(np.void))
-    )
+    pass
 
 
 class _MetaAbstractArray(type):
     _skip_instancecheck: bool = False
 
     def make_transparent(cls):
-        cls._skip_instancecheck = True
+        pass
 
     def __instancecheck__(cls, obj: Any) -> bool:
         return cls.__instancecheck_str__(obj) == ""
 
     def __instancecheck_str__(cls, obj: Any) -> str:
-        if cls._skip_instancecheck:
-            return ""
-        if cls.array_type is Any:
-            if not (hasattr(obj, "shape") and hasattr(obj, "dtype")):
-                return "this value does not have both `shape` and `dtype` attributes."
-        else:
-            if not isinstance(obj, cls.array_type):
-                return f"this value is not an instance of the underlying array type {cls.array_type}"  # noqa: E501
-        if get_treeflatten_memo():
-            return ""
-
-        if hasattr(obj.dtype, "type") and hasattr(obj.dtype.type, "__name__"):
-            # JAX, numpy
-            dtype = obj.dtype.type.__name__
-            # numpy structured array is strictly a subtype of np.void
-            if _dtype_is_numpy_struct_array(obj.dtype):
-                dtype = str(obj.dtype)
-        elif hasattr(obj.dtype, "as_numpy_dtype"):
-            # TensorFlow
-            dtype = obj.dtype.as_numpy_dtype.__name__
-        else:
-            # Everyone else, including PyTorch.
-            # This offers an escape hatch for anyone looking to use jaxtyping for their
-            # own array-like types.
-            dtype = obj.dtype
-            if not isinstance(dtype, str):
-                *_, dtype = repr(obj.dtype).rsplit(".", 1)
-
-        if cls.dtypes is not _any_dtype:
-            in_dtypes = False
-            for cls_dtype in cls.dtypes:
-                if type(cls_dtype) is str:
-                    in_dtypes = dtype == cls_dtype
-                elif type(cls_dtype) is re.Pattern:
-                    in_dtypes = bool(cls_dtype.match(dtype))
-                else:
-                    assert False
-                if in_dtypes:
-                    break
-            if not in_dtypes:
-                if len(cls.dtypes) == 1:
-                    return f"this array has dtype {dtype}, not {cls.dtypes[0]} as expected by the type hint"  # noqa: E501
-                else:
-                    return f"this array has dtype {dtype}, not any of {cls.dtypes} as expected by the type hint"  # noqa: E501
-
-        single_memo, variadic_memo, pytree_memo, arg_memo = get_shape_memo()
-        single_memo_bak = single_memo.copy()
-        variadic_memo_bak = variadic_memo.copy()
-        pytree_memo_bak = pytree_memo.copy()
-        arg_memo_bak = arg_memo.copy()
-        try:
-            check = cls._check_shape(obj, single_memo, variadic_memo, arg_memo)
-        except Exception:
-            set_shape_memo(
-                single_memo_bak, variadic_memo_bak, pytree_memo_bak, arg_memo_bak
-            )
-            raise
-        if check == "":
-            return check
-        else:
-            set_shape_memo(
-                single_memo_bak, variadic_memo_bak, pytree_memo_bak, arg_memo_bak
-            )
-            return check
+        pass
 
     def _check_shape(
         cls,
@@ -495,10 +427,4 @@ def make_numpy_struct_dtype(dtype: "np.dtype", name: str):
     A type annotation with classname `name` that matches exactly `dtype` when used like
     any other [`jaxtyping.AbstractDtype`][].
     """
-    if not (
-        IS_NUMPY_INSTALLED
-        and isinstance(dtype, np.dtype)
-        and _dtype_is_numpy_struct_array(dtype)
-    ):
-        raise ValueError(f"Expecting a numpy structured array dtype, not {dtype}")
-    return _make_dtype(str(dtype), name)
+    pass
